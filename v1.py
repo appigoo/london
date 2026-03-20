@@ -383,25 +383,64 @@ def full_score(data, vix, spy_5d, news, musk) -> dict:
 # 7. 操作框架
 # ─────────────────────────────────────────────
 def build_playbook(data, score) -> dict:
-    p   = data["price"]
-    atr = data["atr"]
-    s1  = round(max(data["sma200"], p - 1.2 * atr), 2)
-    s2  = round(p - 2.0 * atr, 2)
-    r1  = round(min(data["sma20"],  p + 1.0 * atr), 2)
-    r2  = round(min(data["sma50"],  p + 1.8 * atr), 2)
+    p    = data["price"]
+    atr  = data["atr"]
+    s20  = data["sma20"]
+    s50  = data["sma50"]
+    s200 = data["sma200"]
+
+    # ── 支撑位：独立于现价，基于 MA 结构 ──
+    # S1：最近的有效支撑（200-SMA 或 1.2×ATR 下方，取较高者，但不超过现价-0.5ATR）
+    s1_raw = max(s200, p - 1.5 * atr)
+    s1     = round(min(s1_raw, p - 0.5 * atr), 2)   # 确保 S1 低于现价
+
+    # S2：深度支撑（2×ATR 下方，不高于 S1）
+    s2     = round(min(p - 2.0 * atr, s1 - atr * 0.5), 2)
+
+    # ── 阻力位：独立于现价，基于 MA 结构 ──
+    # R1：最近阻力（20-SMA 或 1×ATR 上方，取较低者，但不低于现价+0.5ATR）
+    r1_raw = min(s20, p + 1.2 * atr)
+    r1     = round(max(r1_raw, p + 0.5 * atr), 2)   # 确保 R1 高于现价
+
+    # R2：较强阻力（50-SMA 或 1.8×ATR 上方，不低于 R1）
+    r2_raw = min(s50, p + 2.0 * atr)
+    r2     = round(max(r2_raw, r1 + atr * 0.3), 2)  # 确保 R2 > R1
+
+    # ── 中轴（中性框架用）──
+    midpoint = round((s1 + r1) / 2, 2)
+
+    # ── 止损宽度（ATR 比例，中性比偏向性窄）──
+    stop_long  = round(s1 - atr * 0.3, 2)   # 多方止损：S1 再下一点
+    stop_short = round(r2 + atr * 0.3, 2)   # 空方止损：R2 再上一点
+    stop_neut  = round(s1 - atr * 0.2, 2)   # 中性止损：稍宽于 S1
 
     if score >= 60:
-        return {"bias":"多", "entry":f"回调至 ${round(p-0.5*atr,2)}",
-                "stop":f"${round(p-1.5*atr,2)}", "t1":f"${r1}", "t2":f"${r2}",
-                "s1":s1,"s2":s2,"r1":r1,"r2":r2}
+        return {
+            "bias" : "多",
+            "entry": f"回调至 ${round(p - 0.5*atr, 2)}–${round(p - 0.2*atr, 2)}",
+            "stop" : f"${stop_long}（跌破 S1）",
+            "t1"   : f"${r1}（R1 阻力）",
+            "t2"   : f"${r2}（R2 阻力）",
+            "s1":s1,"s2":s2,"r1":r1,"r2":r2,
+        }
     elif score >= 45:
-        return {"bias":"中性", "entry":f"区间 ${s1}–${r1} 内震荡",
-                "stop":f"跌破 ${s2}", "t1":f"${r1}", "t2":"无明确目标",
-                "s1":s1,"s2":s2,"r1":r1,"r2":r2}
+        return {
+            "bias" : "中性",
+            "entry": f"支撑买 ${s1} / 阻力卖 ${r1}",
+            "stop" : f"多头跌破 ${stop_neut} | 空头突破 ${stop_short}",
+            "t1"   : f"多头目标 ${r1} | 空头目标 ${s1}",
+            "t2"   : f"区间中轴 ${midpoint}（获利部分平仓参考）",
+            "s1":s1,"s2":s2,"r1":r1,"r2":r2,
+        }
     else:
-        return {"bias":"空", "entry":f"反弹至 ${r1}–${r2}",
-                "stop":f"${round(r2+0.5*atr,2)}", "t1":f"${s1}", "t2":f"${s2}",
-                "s1":s1,"s2":s2,"r1":r1,"r2":r2}
+        return {
+            "bias" : "空",
+            "entry": f"反弹至 ${r1}–${r2} 区间",
+            "stop" : f"${stop_short}（突破 R2 止损）",
+            "t1"   : f"${s1}（S1 支撑）",
+            "t2"   : f"${s2}（S2 深度支撑）",
+            "s1":s1,"s2":s2,"r1":r1,"r2":r2,
+        }
 
 
 # ─────────────────────────────────────────────
