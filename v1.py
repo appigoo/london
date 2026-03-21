@@ -1,22 +1,4 @@
-“””
-TSLA 每日早报自动化系统 v3 — 无需 X API 版本
 
-马斯克推文情绪改为：
-• 抓取 Elon Musk 相关 RSS/新闻源
-• 关键词权重评分替代 Twitter API
-• 完全免费，零付费 API 依赖
-
-仅需 Streamlit Secrets:
-TELEGRAM_BOT_TOKEN = “…”
-TELEGRAM_CHAT_ID   = “…”
-
-requirements.txt:
-apscheduler>=3.10.0
-yfinance>=0.2.36
-feedparser>=6.0.11
-requests>=2.31.0
-pytz>=2024.1
-“””
 
 import streamlit as st
 import yfinance as yf
