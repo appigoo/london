@@ -90,6 +90,16 @@ price = float(close.iloc[-1])
 prev  = float(close.iloc[-2])
 pct   = (price - prev) / prev * 100
 
+# 取实际交易日期（index 可能是 tz-aware，统一转为日期字符串）
+def _date_str(idx_val) -> str:
+    try:
+        return idx_val.strftime("%m/%d")
+    except Exception:
+        return str(idx_val)[:5]
+
+price_date = _date_str(close.index[-1])
+prev_date  = _date_str(close.index[-2])
+
 bb_std = float(close.rolling(20).std().iloc[-1])
 bb_up  = sma20 + 2 * bb_std
 bb_dn  = sma20 - 2 * bb_std
@@ -98,6 +108,7 @@ bb_pos = max(0.0, min(1.0, (price - bb_dn) / (bb_up - bb_dn))) if (bb_up - bb_dn
 
 return {
     "price": price, "prev_price": prev, "pct_change": pct,
+    "price_date": price_date, "prev_date": prev_date,
     "sma20": sma20, "sma50": sma50, "sma200": sma200,
     "rsi": rsi, "macd": macd_val, "macd_signal": macd_sig,
     "atr": atr, "week52h": w52h, "week52l": w52l,
@@ -604,7 +615,8 @@ report = f"""🚗 *TSLA 每日早报* | {date_str} ({weekday})
 ━━━━━━━━━━━━━━━━━━━━━━
 
 💵 *价格快照*
-最新收盘：${data[‘price’]:.2f}（前日：${data[‘prev_price’]:.2f}，{’+’ if data[‘pct_change’]>=0 else ‘’}{data[‘pct_change’]:.2f}%）
+{data[‘price_date’]} 收盘：${data[‘price’]:.2f}（最新交易日）
+{data[‘prev_date’]} 收盘：${data[‘prev_price’]:.2f}  {’+’ if data[‘pct_change’]>=0 else ‘’}{data[‘pct_change’]:.2f}%
 VIX：{vix:.1f}  |  SPY 5日：{spy_5d:+.1f}%
 
 ━━━━━━━━━━━━━━━━━━━━━━
@@ -635,7 +647,7 @@ ATR(14)：{data[‘atr’]:.2f}  |  52W {data[‘week52h’]:.0f}/{data[‘week5
 🎯 *关键价位*
 阻力 R2：${pb[‘r2’]}  ← 50-SMA=${data[‘sma50’]:.1f}
 阻力 R1：${pb[‘r1’]}  ← 20-SMA=${data[‘sma20’]:.1f}
-── 最新收盘 ${data[‘price’]:.2f} ──
+── {data[‘price_date’]} 收盘 ${data[‘price’]:.2f} ──
 支撑 S1：${pb[‘s1’]}  ← 200-SMA=${data[‘sma200’]:.1f}
 支撑 S2：${pb[‘s2’]}  ← 2×ATR下方
 
