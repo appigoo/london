@@ -9,7 +9,7 @@ from datetime import datetime
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-LONDON_TZ = pytz.timezone(“Europe/London”)
+LONDON_TZ = pytz.timezone("Europe/London")
 
 # ─────────────────────────────────────────────
 
